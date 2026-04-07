@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小卡2 英文測驗 - 0401</title>
+    <style>
+        /* 老師專屬設計：手機最舒適的乾淨畫面 */
+        body { font-family: -apple-system, "Microsoft JhengHei", sans-serif; background: #f0f2f5; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: white; width: 92%; max-width: 450px; padding: 40px 25px; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; box-sizing: border-box; }
+        .progress { color: #999; font-size: 14px; margin-bottom: 10px; font-weight: bold; }
+        .question { font-size: 26px; font-weight: bold; margin-bottom: 30px; color: #2d3436; min-height: 70px; line-height: 1.4; display: flex; align-items: center; justify-content: center; }
+        input { width: 100%; padding: 18px; font-size: 18px; border: 2px solid #eee; border-radius: 15px; margin-bottom: 20px; box-sizing: border-box; outline: none; text-align: center; background: #f9f9f9; }
+        input:focus { border-color: #007bff; background: #fff; box-shadow: 0 0 10px rgba(0,123,255,0.1); }
+        .msg { font-size: 22px; font-weight: bold; height: 35px; margin-bottom: 15px; }
+        .ok { color: #2ecc71; }
+        .no { color: #e74c3c; }
+        .btn-group { display: flex; justify-content: space-between; gap: 12px; }
+        button { flex: 1; padding: 16px; font-size: 16px; cursor: pointer; border: none; border-radius: 15px; font-weight: bold; transition: 0.2s; }
+        .btn-main { background: #007bff; color: white; }
+        .btn-gray { background: #edeff1; color: #7f8c8d; }
+        .btn-retry { background: #f1c40f; color: #2d3436; }
+        .btn-reset { background: none; color: #bdc3c7; margin-top: 30px; text-decoration: underline; font-size: 13px; border: none; cursor: pointer; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="progress" id="progress">LOADING...</div>
+    <div class="question" id="chinese-word">---</div>
+    <input type="text" id="answer-input" placeholder="在此輸入英文單字" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="msg" id="feedback"></div>
+    
+    <div id="normal-btns">
+        <div class="btn-group">
+            <button class="btn-gray" onclick="prevStep()">⬅ 上一題</button>
+            <button class="btn-main" onclick="checkAnswer()">提交答案</button>
+            <button class="btn-gray" onclick="nextStep()">下一題 ➡</button>
+        </div>
+    </div>
+    
+    <div id="error-btns" class="hidden">
+        <div class="btn-group">
+            <button class="btn-retry" onclick="retry()">重新填寫</button>
+            <button class="btn-gray" onclick="skipToNext()">跳過此題</button>
+        </div>
+    </div>
+    
+    <button class="btn-reset" onclick="location.reload()">重新開始考試</button>
+</div>
+
+<script>
+    // 嚴格對照 0401 圖片內容
+    const wordData = [
+        { ch: "調查結果；研究開發", en: "findings" },
+        { ch: "調查；研究", en: "investigation" },
+        { ch: "接受；認可", en: "acceptance" },
+        { ch: "潛在的；潛力", en: "potential" },
+        { ch: "近視的", en: "nearsighted" },
+        { ch: "你能準備下週會議的簡報嗎？", en: "Can you prepare the presentation slides for next week's meeting?" }
+    ];
+
+    let currentIndex = 0, wrongWords = [], isReviewMode = false;
+
+    function showQuestion() {
+        let list = isReviewMode ? wrongWords : wordData;
+        if (currentIndex >= list.length) {
+            if (!isReviewMode && wrongWords.length > 0) {
+                alert("測驗結束，現在自動進入「錯題複習模式」！加油！");
+                isReviewMode = true; currentIndex = 0; showQuestion();
+            } else {
+                alert("太棒了！所有單字都過關了！"); location.reload();
+            }
+            return;
+        }
+        document.getElementById('chinese-word').innerText = list[currentIndex].ch;
+        document.getElementById('progress').innerText = `第 ${currentIndex + 1} / ${list.length} 題 ${isReviewMode ? '(複習)' : ''}`;
+        document.getElementById('answer-input').value = "";
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('normal-btns').classList.remove('hidden');
+        document.getElementById('error-btns').classList.add('hidden');
+        document.getElementById('answer-input').focus();
+    }
+
+    function checkAnswer() {
+        let list = isReviewMode ? wrongWords : wordData;
+        let user = document.getElementById('answer-input').value.trim().toLowerCase().replace(/[?.,!']/g, "");
+        let correct = list[currentIndex].en.toLowerCase().replace(/[?.,!']/g, "");
+
+        if (user === correct) {
+            document.getElementById('feedback').innerHTML = '<span class="ok">OK! 👍</span>';
+            setTimeout(nextStep, 1000);
+        } else {
+            document.getElementById('feedback').innerHTML = '<span class="no">NO! ❌</span>';
+            if (!isReviewMode && !wrongWords.includes(wordData[currentIndex])) wrongWords.push(wordData[currentIndex]);
+            document.getElementById('normal-btns').classList.add('hidden');
+            document.getElementById('error-btns').classList.remove('hidden');
+        }
+    }
+
+    function nextStep() { currentIndex++; showQuestion(); }
+    function prevStep() { if (currentIndex > 0) { currentIndex--; showQuestion(); } }
+    function retry() { 
+        document.getElementById('error-btns').classList.add('hidden'); 
+        document.getElementById('normal-btns').classList.remove('hidden'); 
+        document.getElementById('feedback').innerText = ""; 
+        document.getElementById('answer-input').focus();
+    }
+    function skipToNext() { nextStep(); }
+    
+    document.getElementById('answer-input').addEventListener("keyup", e => { 
+        if (e.key === "Enter" && !document.getElementById('normal-btns').classList.contains('hidden')) checkAnswer(); 
+    });
+    
+    showQuestion();
+</script>
+</body>
+</html>
